@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Category": "Accessibility",
+        "Description": "Create a defocus blur effect to assist vision correction",
+        "EnabledByDefault": false,
+        "License": "GPL",
+        "Name": "Defocus"
+    },
+    "org.kde.kwin.effect": {
+        "internal": false
+    }
+}

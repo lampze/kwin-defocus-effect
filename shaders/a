@@ -1,0 +1,72 @@
+#version 140
+
+#include "colormanagement.glsl"
+#include "saturation.glsl"
+
+uniform sampler2D sampler;
+uniform vec4 modulation;
+
+in vec2 texcoord0;
+out vec4 fragColor;
+
+// --- 针对偏黄问题的参数微调 ---
+// 1. 降低整体强度，保留更多原始色彩核心 (0.6 比较平衡)
+const float STRENGTH = 0.6; 
+
+// 2. 缩减绿色半径，绿光尽量向红光靠拢，减少黄色分量
+const float G_RADIUS = 0.5; 
+
+// 3. 蓝色半径保持，但我们会通过算法保护核心
+const float B_RADIUS = 3.0; 
+
+void main()
+{
+    vec2 size = vec2(textureSize(sampler, 0));
+    vec2 step = vec2(1.0) / size;
+
+    vec4 center = texture(sampler, texcoord0);
+
+    // --- 红色：保持绝对清晰 ---
+    float r_final = center.r;
+
+    // --- 绿色：极轻微偏移 ---
+    vec2 g_off = step * G_RADIUS;
+    float g_blur = center.g * 0.6; // 增加中心权重 (从0.4提高到0.6)
+    g_blur += texture(sampler, texcoord0 + vec2(g_off.x, 0.0)).g * 0.1;
+    g_blur += texture(sampler, texcoord0 + vec2(-g_off.x, 0.0)).g * 0.1;
+    g_blur += texture(sampler, texcoord0 + vec2(0.0,  g_off.y)).g * 0.1;
+    g_blur += texture(sampler, texcoord0 + vec2(0.0, -g_off.y)).g * 0.1;
+    
+    float g_final = mix(center.g, g_blur, STRENGTH);
+
+    // --- 蓝色：大范围模糊 + 核心保护 ---
+    vec2 b_off = step * B_RADIUS;
+    // 显著提高中心权重 (从0.2提高到0.5)，防止能量过度稀释导致的发黄
+    float b_blur = center.b * 0.5; 
+    
+    // 周边采样分摊剩下的 0.5 权重
+    b_blur += texture(sampler, texcoord0 + vec2(b_off.x, 0.0)).b * 0.0625;
+    b_blur += texture(sampler, texcoord0 + vec2(-b_off.x, 0.0)).b * 0.0625;
+    b_blur += texture(sampler, texcoord0 + vec2(0.0,  b_off.y)).b * 0.0625;
+    b_blur += texture(sampler, texcoord0 + vec2(0.0, -b_off.y)).b * 0.0625;
+    
+    vec2 b_diag = b_off * 0.707;
+    b_blur += texture(sampler, texcoord0 + vec2( b_diag.x,  b_diag.y)).b * 0.0625;
+    b_blur += texture(sampler, texcoord0 + vec2(-b_diag.x, -b_diag.y)).b * 0.0625;
+    b_blur += texture(sampler, texcoord0 + vec2( b_diag.x, -b_diag.y)).b * 0.0625;
+    b_blur += texture(sampler, texcoord0 + vec2(-b_diag.x,  b_diag.y)).b * 0.0625;
+
+    float b_final = mix(center.b, b_blur, STRENGTH);
+
+    // --- 颜色平衡补偿 (非常重要) ---
+    // 因为蓝色模糊最厉害，中心能量损耗最大，我们稍微手动给蓝色补一点增益
+    // 这可以抵消视觉上的黄色感
+    b_final *= 1.05; 
+
+    // 4. 合成与输出
+    vec4 combined = vec4(r_final, g_final, b_final, center.a);
+    vec4 tex = sourceEncodingToNitsInDestinationColorspace(combined);
+    tex = adjustSaturation(tex);
+    tex *= modulation;
+    fragColor = nitsToDestinationEncoding(tex);
+}

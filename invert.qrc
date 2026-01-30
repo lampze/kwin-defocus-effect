@@ -1,0 +1,6 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource prefix="/effects/invert/">
+  <file>shaders/defocus.frag</file>
+  <file>shaders/defocus_core.frag</file>
+</qresource>
+</RCC>

@@ -1,8 +1,8 @@
 ## 现状
 
-刷到了 emacs-china 里的[这个](https://emacs-china.org/t/vibe-coding/30816/37)帖子。
+刷到了 emacs-china 里的[这个](https://emacs-china.org/t/vibe-coding/30816/37)帖子。我用 kwin script 的方式始终没有成功应用上 frag 文件。
 
-所以自己尝试开发一下，用的 c++ 插件的方式，把 [kwin](https://github.com/KDE/kwin) 仓库下的 invert 插件直接**暴力**拿了出来。
+所以自己尝试开发，用的 C++ 插件的形式，把 [kwin](https://github.com/KDE/kwin) 仓库下的 invert 插件直接**暴力**拿了出来。
 
 frag 文件中好像不能使用循环的方式，不然会有很严重的拖影，应该是性能太差了。
 
@@ -12,7 +12,7 @@ frag 文件中好像不能使用循环的方式，不然会有很严重的拖影
 
 ## 安装
 
-编译依赖可以参考 [kwin](https://github.com/KDE/kwin)
+编译依赖可以参考 [kwin](https://github.com/KDE/kwin) ~~我用的Gentoo，依赖都有~~
 
 编译安装命令：
 ```bash
@@ -25,7 +25,7 @@ make
 make install
 ```
 
-安装可能有问题~~（我也没有测试）~~
+~~安装可能有问题（我也没有测试）~~\
 把 defocus.so 文件放置到 `/usr/lib64/qt6/plugins/kwin/effects/plugins` 即可
 
 ## 使用
